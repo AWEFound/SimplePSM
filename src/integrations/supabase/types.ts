@@ -14,16 +14,331 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      check_ins: {
+        Row: {
+          company_id: string
+          created_at: string
+          gps_lat: number | null
+          gps_lng: number | null
+          id: string
+          notes: string | null
+          occurred_at: string
+          snapshot_url: string | null
+          staff_id: string
+          status: Database["public"]["Enums"]["checkin_status"]
+          type: Database["public"]["Enums"]["checkin_type"]
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          gps_lat?: number | null
+          gps_lng?: number | null
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          snapshot_url?: string | null
+          staff_id: string
+          status?: Database["public"]["Enums"]["checkin_status"]
+          type?: Database["public"]["Enums"]["checkin_type"]
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          gps_lat?: number | null
+          gps_lng?: number | null
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          snapshot_url?: string | null
+          staff_id?: string
+          status?: Database["public"]["Enums"]["checkin_status"]
+          type?: Database["public"]["Enums"]["checkin_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_ins_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      departments: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          company_id: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          company_id?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          company_id?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          company_id: string
+          generated_at: string
+          id: string
+          kind: string
+          pdf_url: string | null
+          period: string
+          xlsx_url: string | null
+        }
+        Insert: {
+          company_id: string
+          generated_at?: string
+          id?: string
+          kind: string
+          pdf_url?: string | null
+          period: string
+          xlsx_url?: string | null
+        }
+        Update: {
+          company_id?: string
+          generated_at?: string
+          id?: string
+          kind?: string
+          pdf_url?: string | null
+          period?: string
+          xlsx_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff: {
+        Row: {
+          company_id: string
+          created_at: string
+          department_id: string | null
+          email: string | null
+          employee_code: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          photo_url: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          department_id?: string | null
+          email?: string | null
+          employee_code?: string | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          photo_url?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          department_id?: string | null
+          email?: string | null
+          employee_code?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          photo_url?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_settings: {
+        Row: {
+          alert_group_id: string | null
+          company_id: string
+          hr_group_id: string | null
+          notify_absences: boolean
+          notify_daily_summary: boolean
+          notify_monthly_report: boolean
+          notify_realtime: boolean
+          updated_at: string
+        }
+        Insert: {
+          alert_group_id?: string | null
+          company_id: string
+          hr_group_id?: string | null
+          notify_absences?: boolean
+          notify_daily_summary?: boolean
+          notify_monthly_report?: boolean
+          notify_realtime?: boolean
+          updated_at?: string
+        }
+        Update: {
+          alert_group_id?: string | null
+          company_id?: string
+          hr_group_id?: string | null
+          notify_absences?: boolean
+          notify_daily_summary?: boolean
+          notify_monthly_report?: boolean
+          notify_realtime?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      current_company_id: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "hr" | "staff"
+      checkin_status: "on_time" | "late" | "absent" | "early"
+      checkin_type: "in" | "out"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +465,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "hr", "staff"],
+      checkin_status: ["on_time", "late", "absent", "early"],
+      checkin_type: ["in", "out"],
+    },
   },
 } as const
