@@ -42,8 +42,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Pulse — Staff Attendance & Telegram Alerts" },
+      { title: "SimplePSM — Staff Attendance & Telegram Alerts" },
       { name: "description", content: "Real-time staff attendance, Telegram notifications, automated HR reports, and AI insights." },
+      { property: "og:title", content: "SimplePSM — Staff Attendance & Telegram Alerts" },
+      { name: "twitter:title", content: "SimplePSM — Staff Attendance & Telegram Alerts" },
+      { property: "og:description", content: "Real-time staff attendance, Telegram notifications, automated HR reports, and AI insights." },
+      { name: "twitter:description", content: "Real-time staff attendance, Telegram notifications, automated HR reports, and AI insights." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/wh3pV1hEskOhIonYhjrTYzahqR43/social-images/social-1778728816294-1011218762.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/wh3pV1hEskOhIonYhjrTYzahqR43/social-images/social-1778728816294-1011218762.webp" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:type", content: "website" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
