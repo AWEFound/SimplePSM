@@ -39,7 +39,7 @@ function Live() {
   }, [profile?.company_id]);
 
   const withGps = feed.filter((c) => c.gps_lat && c.gps_lng);
-  const center: [number, number] = withGps.length ? [withGps[0].gps_lat!, withGps[0].gps_lng!] : [0, 0];
+  
   const active = new Set(feed.filter((c) => c.type === "in").map((c) => c.staff_id)).size;
 
   return (
