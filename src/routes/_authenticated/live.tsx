@@ -1,19 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { PageHeader, StatusPill, StatCard } from "@/components/ui-bits";
 import { fmtTime } from "@/lib/format";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
 
 export const Route = createFileRoute("/_authenticated/live")({ component: Live });
 
-const icon = L.divIcon({
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:oklch(0.65 0.17 152);box-shadow:0 0 0 4px oklch(0.65 0.17 152 / 0.25)"></div>`,
-  className: "",
-  iconSize: [14, 14],
-});
+const LiveMap = lazy(() => import("@/components/LiveMap"));
 
 type Row = { id: string; staff_id: string; type: string; status: string; occurred_at: string; gps_lat: number | null; gps_lng: number | null };
 
@@ -45,7 +39,7 @@ function Live() {
   }, [profile?.company_id]);
 
   const withGps = feed.filter((c) => c.gps_lat && c.gps_lng);
-  const center: [number, number] = withGps.length ? [withGps[0].gps_lat!, withGps[0].gps_lng!] : [0, 0];
+  
   const active = new Set(feed.filter((c) => c.type === "in").map((c) => c.staff_id)).size;
 
   return (
@@ -61,18 +55,9 @@ function Live() {
         <div className="grid gap-6 md:grid-cols-3">
           <div className="md:col-span-2 h-[420px] overflow-hidden rounded-lg border">
             {withGps.length > 0 ? (
-              <MapContainer center={center} zoom={12} className="h-full w-full">
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
-                {withGps.map((c) => (
-                  <Marker key={c.id} position={[c.gps_lat!, c.gps_lng!]} icon={icon}>
-                    <Popup>
-                      <strong>{staffMap[c.staff_id] ?? "Unknown"}</strong><br />
-                      {c.type} · {c.status}<br />
-                      {fmtTime(c.occurred_at)}
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
+              <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted-foreground">Loading map…</div>}>
+                <LiveMap points={withGps} staffMap={staffMap} />
+              </Suspense>
             ) : (
               <div className="grid h-full place-items-center text-sm text-muted-foreground">No GPS data yet today</div>
             )}
