@@ -1,19 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { PageHeader, StatusPill, StatCard } from "@/components/ui-bits";
 import { fmtTime } from "@/lib/format";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
 
 export const Route = createFileRoute("/_authenticated/live")({ component: Live });
 
-const icon = L.divIcon({
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:oklch(0.65 0.17 152);box-shadow:0 0 0 4px oklch(0.65 0.17 152 / 0.25)"></div>`,
-  className: "",
-  iconSize: [14, 14],
-});
+const LiveMap = lazy(() => import("@/components/LiveMap"));
 
 type Row = { id: string; staff_id: string; type: string; status: string; occurred_at: string; gps_lat: number | null; gps_lng: number | null };
 
