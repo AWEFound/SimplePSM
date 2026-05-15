@@ -55,18 +55,9 @@ function Live() {
         <div className="grid gap-6 md:grid-cols-3">
           <div className="md:col-span-2 h-[420px] overflow-hidden rounded-lg border">
             {withGps.length > 0 ? (
-              <MapContainer center={center} zoom={12} className="h-full w-full">
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="© OpenStreetMap" />
-                {withGps.map((c) => (
-                  <Marker key={c.id} position={[c.gps_lat!, c.gps_lng!]} icon={icon}>
-                    <Popup>
-                      <strong>{staffMap[c.staff_id] ?? "Unknown"}</strong><br />
-                      {c.type} · {c.status}<br />
-                      {fmtTime(c.occurred_at)}
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
+              <Suspense fallback={<div className="grid h-full place-items-center text-sm text-muted-foreground">Loading map…</div>}>
+                <LiveMap points={withGps} staffMap={staffMap} />
+              </Suspense>
             ) : (
               <div className="grid h-full place-items-center text-sm text-muted-foreground">No GPS data yet today</div>
             )}
