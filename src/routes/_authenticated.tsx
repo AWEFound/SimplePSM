@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  LayoutDashboard, Users, Camera, Activity, FileBarChart, Sparkles, Send, LogOut, ShieldCheck, Plus, Sparkle, User, Menu, X, Settings,
+  LayoutDashboard, Users, Camera, Activity, FileBarChart, Sparkles, Send, LogOut, ShieldCheck, Plus, Sparkle, User, Menu, X, Settings, ClipboardList, BarChart3
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({ component: AuthLayout });
@@ -13,6 +13,8 @@ const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/live", label: "Live monitor", icon: Activity },
   { to: "/check-in", label: "Check-in", icon: Camera },
+  { to: "/activities", label: "Activity Log", icon: ClipboardList },
+  { to: "/hr-activities", label: "Activity Reports", icon: BarChart3 },
   { to: "/hr-reviews", label: "Identity Reviews", icon: ShieldCheck },
   { to: "/staff", label: "Staff", icon: Users },
   { to: "/reports", label: "Reports", icon: FileBarChart },
@@ -302,7 +304,7 @@ function AuthLayout() {
         return n.to === "/dashboard" || n.to === "/profile";
       }
       if (primaryRole === "staff") {
-        return n.to === "/dashboard" || n.to === "/check-in" || n.to === "/profile";
+        return n.to === "/dashboard" || n.to === "/check-in" || n.to === "/activities" || n.to === "/profile";
       }
       if (primaryRole === "hr") {
         return n.to !== "/settings/telegram";

@@ -20,8 +20,10 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedHrReviewsRouteImport } from './routes/_authenticated/hr-reviews'
+import { Route as AuthenticatedHrActivitiesRouteImport } from './routes/_authenticated/hr-activities'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCheckInRouteImport } from './routes/_authenticated/check-in'
+import { Route as AuthenticatedActivitiesRouteImport } from './routes/_authenticated/activities'
 import { Route as AuthenticatedSettingsTelegramRouteImport } from './routes/_authenticated/settings/telegram'
 
 const SignupRoute = SignupRouteImport.update({
@@ -78,6 +80,12 @@ const AuthenticatedHrReviewsRoute = AuthenticatedHrReviewsRouteImport.update({
   path: '/hr-reviews',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedHrActivitiesRoute =
+  AuthenticatedHrActivitiesRouteImport.update({
+    id: '/hr-activities',
+    path: '/hr-activities',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -86,6 +94,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedCheckInRoute = AuthenticatedCheckInRouteImport.update({
   id: '/check-in',
   path: '/check-in',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedActivitiesRoute = AuthenticatedActivitiesRouteImport.update({
+  id: '/activities',
+  path: '/activities',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSettingsTelegramRoute =
@@ -99,8 +112,10 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/activities': typeof AuthenticatedActivitiesRoute
   '/check-in': typeof AuthenticatedCheckInRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/hr-activities': typeof AuthenticatedHrActivitiesRoute
   '/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/live': typeof AuthenticatedLiveRoute
@@ -114,8 +129,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/activities': typeof AuthenticatedActivitiesRoute
   '/check-in': typeof AuthenticatedCheckInRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/hr-activities': typeof AuthenticatedHrActivitiesRoute
   '/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/live': typeof AuthenticatedLiveRoute
@@ -131,8 +148,10 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/_authenticated/activities': typeof AuthenticatedActivitiesRoute
   '/_authenticated/check-in': typeof AuthenticatedCheckInRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/hr-activities': typeof AuthenticatedHrActivitiesRoute
   '/_authenticated/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/live': typeof AuthenticatedLiveRoute
@@ -148,8 +167,10 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
+    | '/activities'
     | '/check-in'
     | '/dashboard'
+    | '/hr-activities'
     | '/hr-reviews'
     | '/insights'
     | '/live'
@@ -163,8 +184,10 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
+    | '/activities'
     | '/check-in'
     | '/dashboard'
+    | '/hr-activities'
     | '/hr-reviews'
     | '/insights'
     | '/live'
@@ -179,8 +202,10 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/login'
     | '/signup'
+    | '/_authenticated/activities'
     | '/_authenticated/check-in'
     | '/_authenticated/dashboard'
+    | '/_authenticated/hr-activities'
     | '/_authenticated/hr-reviews'
     | '/_authenticated/insights'
     | '/_authenticated/live'
@@ -278,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHrReviewsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/hr-activities': {
+      id: '/_authenticated/hr-activities'
+      path: '/hr-activities'
+      fullPath: '/hr-activities'
+      preLoaderRoute: typeof AuthenticatedHrActivitiesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -292,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCheckInRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/activities': {
+      id: '/_authenticated/activities'
+      path: '/activities'
+      fullPath: '/activities'
+      preLoaderRoute: typeof AuthenticatedActivitiesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/settings/telegram': {
       id: '/_authenticated/settings/telegram'
       path: '/settings/telegram'
@@ -303,8 +342,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedActivitiesRoute: typeof AuthenticatedActivitiesRoute
   AuthenticatedCheckInRoute: typeof AuthenticatedCheckInRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedHrActivitiesRoute: typeof AuthenticatedHrActivitiesRoute
   AuthenticatedHrReviewsRoute: typeof AuthenticatedHrReviewsRoute
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
@@ -315,8 +356,10 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedActivitiesRoute: AuthenticatedActivitiesRoute,
   AuthenticatedCheckInRoute: AuthenticatedCheckInRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedHrActivitiesRoute: AuthenticatedHrActivitiesRoute,
   AuthenticatedHrReviewsRoute: AuthenticatedHrReviewsRoute,
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,

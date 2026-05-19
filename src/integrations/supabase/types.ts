@@ -381,6 +381,57 @@ export type Database = {
           },
         ]
       }
+      work_activities: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string
+          description: string | null
+          hours_spent: number
+          id: string
+          logged_date: string
+          staff_id: string
+          title: string
+        }
+        Insert: {
+          category?: string
+          company_id: string
+          created_at?: string
+          description?: string | null
+          hours_spent?: number
+          id?: string
+          logged_date?: string
+          staff_id: string
+          title: string
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string
+          description?: string | null
+          hours_spent?: number
+          id?: string
+          logged_date?: string
+          staff_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_activities_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_activities_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
