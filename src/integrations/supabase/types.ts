@@ -21,12 +21,14 @@ export type Database = {
           gps_lat: number | null
           gps_lng: number | null
           id: string
+          match_confidence: number | null
           notes: string | null
           occurred_at: string
           snapshot_url: string | null
           staff_id: string
           status: Database["public"]["Enums"]["checkin_status"]
           type: Database["public"]["Enums"]["checkin_type"]
+          verification_status: string | null
         }
         Insert: {
           company_id: string
@@ -34,12 +36,14 @@ export type Database = {
           gps_lat?: number | null
           gps_lng?: number | null
           id?: string
+          match_confidence?: number | null
           notes?: string | null
           occurred_at?: string
           snapshot_url?: string | null
           staff_id: string
           status?: Database["public"]["Enums"]["checkin_status"]
           type?: Database["public"]["Enums"]["checkin_type"]
+          verification_status?: string | null
         }
         Update: {
           company_id?: string
@@ -47,12 +51,14 @@ export type Database = {
           gps_lat?: number | null
           gps_lng?: number | null
           id?: string
+          match_confidence?: number | null
           notes?: string | null
           occurred_at?: string
           snapshot_url?: string | null
           staff_id?: string
           status?: Database["public"]["Enums"]["checkin_status"]
           type?: Database["public"]["Enums"]["checkin_type"]
+          verification_status?: string | null
         }
         Relationships: [
           {
@@ -76,16 +82,22 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          work_end_time: string | null
+          work_start_time: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          work_end_time?: string | null
+          work_start_time?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          work_end_time?: string | null
+          work_start_time?: string | null
         }
         Relationships: []
       }
@@ -248,6 +260,54 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          description: string | null
+          due_date: string | null
+          id: string
+          staff_id: string
+          status: string
+          title: string
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          staff_id: string
+          status?: string
+          title: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          staff_id?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_settings: {
         Row: {
           alert_group_id: string | null
@@ -326,6 +386,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_company_and_admin: {
+        Args: { company_name: string; full_name: string }
+        Returns: string
+      }
       current_company_id: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -334,9 +398,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      join_company: {
+        Args: { full_name: string; invite_company_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      app_role: "admin" | "hr" | "staff"
+      app_role: "admin" | "hr" | "staff" | "super_admin"
       checkin_status: "on_time" | "late" | "absent" | "early"
       checkin_type: "in" | "out"
     }
@@ -466,7 +534,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "hr", "staff"],
+      app_role: ["admin", "hr", "staff", "super_admin"],
       checkin_status: ["on_time", "late", "absent", "early"],
       checkin_type: ["in", "out"],
     },

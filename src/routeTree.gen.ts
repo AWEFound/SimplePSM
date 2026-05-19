@@ -13,10 +13,13 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as JoinInviteCodeRouteImport } from './routes/join/$inviteCode'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
+import { Route as AuthenticatedHrReviewsRouteImport } from './routes/_authenticated/hr-reviews'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCheckInRouteImport } from './routes/_authenticated/check-in'
 import { Route as AuthenticatedSettingsTelegramRouteImport } from './routes/_authenticated/settings/telegram'
@@ -40,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinInviteCodeRoute = JoinInviteCodeRouteImport.update({
+  id: '/join/$inviteCode',
+  path: '/join/$inviteCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -50,6 +58,11 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedLiveRoute = AuthenticatedLiveRouteImport.update({
   id: '/live',
   path: '/live',
@@ -58,6 +71,11 @@ const AuthenticatedLiveRoute = AuthenticatedLiveRouteImport.update({
 const AuthenticatedInsightsRoute = AuthenticatedInsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHrReviewsRoute = AuthenticatedHrReviewsRouteImport.update({
+  id: '/hr-reviews',
+  path: '/hr-reviews',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -83,10 +101,13 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/check-in': typeof AuthenticatedCheckInRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/live': typeof AuthenticatedLiveRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/settings/telegram': typeof AuthenticatedSettingsTelegramRoute
 }
 export interface FileRoutesByTo {
@@ -95,10 +116,13 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/check-in': typeof AuthenticatedCheckInRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/insights': typeof AuthenticatedInsightsRoute
   '/live': typeof AuthenticatedLiveRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/staff': typeof AuthenticatedStaffRoute
+  '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/settings/telegram': typeof AuthenticatedSettingsTelegramRoute
 }
 export interface FileRoutesById {
@@ -109,10 +133,13 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authenticated/check-in': typeof AuthenticatedCheckInRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/hr-reviews': typeof AuthenticatedHrReviewsRoute
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/live': typeof AuthenticatedLiveRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/join/$inviteCode': typeof JoinInviteCodeRoute
   '/_authenticated/settings/telegram': typeof AuthenticatedSettingsTelegramRoute
 }
 export interface FileRouteTypes {
@@ -123,10 +150,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/check-in'
     | '/dashboard'
+    | '/hr-reviews'
     | '/insights'
     | '/live'
+    | '/profile'
     | '/reports'
     | '/staff'
+    | '/join/$inviteCode'
     | '/settings/telegram'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -135,10 +165,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/check-in'
     | '/dashboard'
+    | '/hr-reviews'
     | '/insights'
     | '/live'
+    | '/profile'
     | '/reports'
     | '/staff'
+    | '/join/$inviteCode'
     | '/settings/telegram'
   id:
     | '__root__'
@@ -148,10 +181,13 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_authenticated/check-in'
     | '/_authenticated/dashboard'
+    | '/_authenticated/hr-reviews'
     | '/_authenticated/insights'
     | '/_authenticated/live'
+    | '/_authenticated/profile'
     | '/_authenticated/reports'
     | '/_authenticated/staff'
+    | '/join/$inviteCode'
     | '/_authenticated/settings/telegram'
   fileRoutesById: FileRoutesById
 }
@@ -160,6 +196,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
+  JoinInviteCodeRoute: typeof JoinInviteCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join/$inviteCode': {
+      id: '/join/$inviteCode'
+      path: '/join/$inviteCode'
+      fullPath: '/join/$inviteCode'
+      preLoaderRoute: typeof JoinInviteCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/staff': {
       id: '/_authenticated/staff'
       path: '/staff'
@@ -206,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/live': {
       id: '/_authenticated/live'
       path: '/live'
@@ -218,6 +269,13 @@ declare module '@tanstack/react-router' {
       path: '/insights'
       fullPath: '/insights'
       preLoaderRoute: typeof AuthenticatedInsightsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/hr-reviews': {
+      id: '/_authenticated/hr-reviews'
+      path: '/hr-reviews'
+      fullPath: '/hr-reviews'
+      preLoaderRoute: typeof AuthenticatedHrReviewsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/dashboard': {
@@ -247,8 +305,10 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedCheckInRoute: typeof AuthenticatedCheckInRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedHrReviewsRoute: typeof AuthenticatedHrReviewsRoute
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedSettingsTelegramRoute: typeof AuthenticatedSettingsTelegramRoute
@@ -257,8 +317,10 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCheckInRoute: AuthenticatedCheckInRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedHrReviewsRoute: AuthenticatedHrReviewsRoute,
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedSettingsTelegramRoute: AuthenticatedSettingsTelegramRoute,
@@ -273,7 +335,18 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
+  JoinInviteCodeRoute: JoinInviteCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

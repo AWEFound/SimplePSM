@@ -54,6 +54,25 @@ function StaffPage() {
       <div className="grid gap-6 p-8 md:grid-cols-3">
         <div className="space-y-4 md:col-span-1">
           <div className="rounded-lg border bg-card p-5">
+            <h3 className="font-medium flex items-center gap-2">
+              <Plus className="h-4 w-4 text-primary" /> Invite Staff
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1 mb-3">
+              Share this secure link with your team so they can automatically join your workspace.
+            </p>
+            <button 
+              onClick={() => {
+                const link = `${window.location.origin}/join/${profile?.company_id}`;
+                navigator.clipboard.writeText(link);
+                toast.success("Invite link copied to clipboard!");
+              }}
+              className="w-full rounded-md bg-primary/10 text-primary py-2 text-sm font-semibold hover:bg-primary/20 transition-colors"
+            >
+              Copy Invite Link
+            </button>
+          </div>
+
+          <div className="rounded-lg border bg-card p-5">
             <h3 className="font-medium">Departments</h3>
             <div className="mt-3 flex gap-2">
               <input value={newDept} onChange={(e) => setNewDept(e.target.value)} placeholder="New department" className="flex-1 rounded-md border bg-background px-3 py-2 text-sm" />
@@ -87,7 +106,14 @@ function StaffPage() {
             <tbody>
               {staff.map((s) => (
                 <tr key={s.id} className="border-t">
-                  <td className="px-5 py-3 font-medium">{s.full_name}</td>
+                  <td className="px-5 py-3 font-medium flex items-center gap-2">
+                    <span>{s.full_name}</span>
+                    {s.status === "leave" && (
+                      <span className="inline-flex rounded-full bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-500">
+                        🏝️ On Leave
+                      </span>
+                    )}
+                  </td>
                   <td>{s.employee_code ?? "—"}</td>
                   <td>{depts.find((d) => d.id === s.department_id)?.name ?? "—"}</td>
                   <td>{s.email ?? "—"}</td>

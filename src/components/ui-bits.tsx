@@ -12,18 +12,28 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function StatCard({ label, value, hint, tone = "default" }: { label: string; value: string | number; hint?: string; tone?: "default" | "success" | "warning" | "danger" }) {
+export function StatCard({ label, value, hint, tone = "default", icon: Icon }: { label: string; value: string | number; hint?: string; tone?: "default" | "success" | "warning" | "danger" | "info"; icon?: any }) {
   const toneClass = {
     default: "text-foreground",
     success: "text-[color:var(--success)]",
     warning: "text-[color:var(--warning)]",
     danger: "text-destructive",
+    info: "text-primary",
   }[tone];
   return (
-    <div className="rounded-lg border bg-card p-5">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-3xl font-semibold ${toneClass}`}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    <div className="rounded-[24px] border border-border/50 bg-card p-5 relative overflow-hidden shadow-lg shadow-black/5">
+      <div className="flex justify-between items-start">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className={`mt-2 text-3xl font-bold tracking-tight ${toneClass}`}>{value}</p>
+          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        {Icon && (
+          <div className="p-2.5 rounded-xl bg-muted/50 border border-border/40 text-muted-foreground">
+            <Icon className="h-5 w-5" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

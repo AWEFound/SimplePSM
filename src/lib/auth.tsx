@@ -10,7 +10,7 @@ type Profile = {
   company_id: string | null;
 };
 
-type Role = "admin" | "hr" | "staff";
+type Role = "super_admin" | "admin" | "hr" | "staff";
 
 type AuthCtx = {
   session: Session | null;
@@ -31,37 +31,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string) => {
-    const [{ data: prof }, { data: roleRows }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-    ]);
-    setProfile(prof as Profile | null);
-    setRoles((roleRows ?? []).map((r: { role: Role }) => r.role));
+    try {
+      const [{ data: prof }, { data: roleRows }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userId),
+      ]);
+      setProfile(prof as Profile | null);
+      setRoles((roleRows ?? []).map((r: { role: Role }) => r.role));
+    } catch (err) {
+      console.error("Error loading auth profile:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+    let active = true;
+
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, sess) => {
+      if (!active) return;
       setSession(sess);
       if (sess?.user) {
-        setTimeout(() => loadProfile(sess.user.id), 0);
+        await loadProfile(sess.user.id);
       } else {
         setProfile(null);
         setRoles([]);
+        setLoading(false);
       }
     });
+
     supabase.auth.getSession().then(({ data: { session: s } }) => {
+      if (!active) return;
       setSession(s);
-      if (s?.user) loadProfile(s.user.id).finally(() => setLoading(false));
-      else setLoading(false);
+      if (s?.user) {
+        loadProfile(s.user.id);
+      } else {
+        setLoading(false);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const refresh = async () => {
-    if (session?.user) await loadProfile(session.user.id);
+    if (session?.user) {
+      setLoading(true);
+      await loadProfile(session.user.id);
+    }
   };
   const signOut = async () => {
+    setLoading(true);
     await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+    setRoles([]);
+    setLoading(false);
   };
 
   return (

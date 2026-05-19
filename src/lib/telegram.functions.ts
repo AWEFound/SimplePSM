@@ -2,22 +2,28 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
-const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
-
-async function tg(path: string, body: unknown) {
-  const lov = process.env.LOVABLE_API_KEY;
-  const tk = process.env.TELEGRAM_API_KEY;
-  if (!lov || !tk) throw new Error("Telegram connector not configured");
-  const r = await fetch(`${GATEWAY}/${path}`, {
+async function tg(path: string, body: Record<string, unknown>): Promise<unknown> {
+  const envObj = typeof process !== "undefined" ? process["env"] : undefined;
+  const tk = envObj ? envObj["TELEGRAM_API_KEY"] : undefined;
+  if (!tk) throw new Error("Telegram Bot API key not configured");
+  
+  const r = await fetch(`https://api.telegram.org/bot${tk}/${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${lov}`,
-      "X-Connection-Api-Key": tk,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
   });
+  
   const data = await r.json();
+  
+  // Handle group → supergroup migration automatically
+  if (!r.ok && data?.parameters?.migrate_to_chat_id) {
+    const newChatId = String(data.parameters.migrate_to_chat_id);
+    console.log(`[Telegram] Group migrated, retrying with new chat ID: ${newChatId}`);
+    return tg(path, { ...body, chat_id: newChatId });
+  }
+  
   if (!r.ok) throw new Error(`Telegram ${r.status}: ${JSON.stringify(data)}`);
   return data;
 }
@@ -55,18 +61,50 @@ export const sendCheckInAlert = createServerFn({ method: "POST" })
 
     const staff = (ci as { staff?: { full_name?: string; departments?: { name?: string } } }).staff;
     const dept = staff?.departments?.name ?? "—";
-    const emoji = ci.type === "in" ? "🟢" : "🔵";
-    const status = ci.status === "late" ? "⚠️ Late" : ci.status === "on_time" ? "✅ On time" : ci.status;
-    const gps = ci.gps_lat && ci.gps_lng
-      ? `📍 https://maps.google.com/?q=${ci.gps_lat},${ci.gps_lng}`
-      : "📍 No GPS";
+    
+    // AI Verification Status logic
+    const isPendingReview = ci.verification_status === "pending_review";
+    const emoji = isPendingReview ? "🚨" : (ci.status === "early" ? "⚠️" : (ci.type === "in" ? "🟢" : "🔵"));
+    const statusText = ci.status === "late" ? "⚠️ Late" : ci.status === "on_time" ? "✅ On time" : ci.status === "early" ? "⚠️ Early Checkout" : ci.status;
+    const statusLine = isPendingReview ? `🚨 <b>PENDING REVIEW</b> (Match Confidence: ${ci.match_confidence}%)\nStatus: ${statusText}` : `Status: ${statusText}`;
+    
+    // Resolve location name
+    let locationName = ci.notes || "";
+    if (!locationName && ci.gps_lat && ci.gps_lng) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${ci.gps_lat}&lon=${ci.gps_lng}&zoom=18&addressdetails=1`,
+          { headers: { "Accept-Language": "en", "User-Agent": "SimplePSM/1.0 (contact@simplepsm.com)" } }
+        );
+        const geoData = await res.json();
+        if (geoData?.display_name) {
+          locationName = geoData.display_name;
+        }
+      } catch (err) {
+        console.warn("Server reverse geocoding failed in sendCheckInAlert:", err);
+      }
+    }
+
+    const mapsUrl = ci.gps_lat && ci.gps_lng
+      ? `https://maps.google.com/?q=${ci.gps_lat},${ci.gps_lng}`
+      : null;
+
+    let locationBlock = "📍 <b>Location:</b> No GPS";
+    if (locationName) {
+      locationBlock = `📍 <b>Location:</b> ${locationName}`;
+      if (mapsUrl) {
+        locationBlock += ` (<a href="${mapsUrl}">View on Map</a>)`;
+      }
+    } else if (mapsUrl) {
+      locationBlock = `📍 <a href="${mapsUrl}">View on Map</a>`;
+    }
 
     const text =
       `${emoji} <b>Check-${ci.type}: ${staff?.full_name ?? "Unknown"}</b>\n` +
-      `🏢 ${dept}\n` +
-      `🕒 ${new Date(ci.occurred_at).toLocaleString()}\n` +
-      `${gps}\n` +
-      `${status}`;
+      `🏢 <b>Department:</b> ${dept}\n` +
+      `🕒 <b>Time:</b> ${new Date(ci.occurred_at).toLocaleString()}\n` +
+      `${locationBlock}\n` +
+      `${statusLine}`;
 
     if (ci.snapshot_url) {
       await tg("sendPhoto", { chat_id: settings.alert_group_id, photo: ci.snapshot_url, caption: text, parse_mode: "HTML" });
