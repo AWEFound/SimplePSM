@@ -79,23 +79,32 @@ export type Database = {
       }
       companies: {
         Row: {
+          billing_cycle: string
           created_at: string
           id: string
           name: string
+          plan: string
+          subscription_status: string
           work_end_time: string | null
           work_start_time: string | null
         }
         Insert: {
+          billing_cycle?: string
           created_at?: string
           id?: string
           name: string
+          plan?: string
+          subscription_status?: string
           work_end_time?: string | null
           work_start_time?: string | null
         }
         Update: {
+          billing_cycle?: string
           created_at?: string
           id?: string
           name?: string
+          plan?: string
+          subscription_status?: string
           work_end_time?: string | null
           work_start_time?: string | null
         }
@@ -138,6 +147,8 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          referral_code: string | null
+          referred_by: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -146,6 +157,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          referral_code?: string | null
+          referred_by?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -154,6 +167,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          referral_code?: string | null
+          referred_by?: string | null
         }
         Relationships: [
           {
@@ -161,6 +176,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -381,6 +403,103 @@ export type Database = {
           },
         ]
       }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          metadata: Json | null
+          status: Database["public"]["Enums"]["wallet_tx_status"]
+          type: Database["public"]["Enums"]["wallet_tx_type"]
+          wallet_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          type: Database["public"]["Enums"]["wallet_tx_type"]
+          wallet_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          type?: Database["public"]["Enums"]["wallet_tx_type"]
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "wallets"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      withdrawals: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: Database["public"]["Enums"]["withdrawal_method"]
+          payout_details: Json
+          status: Database["public"]["Enums"]["wallet_tx_status"]
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: Database["public"]["Enums"]["withdrawal_method"]
+          payout_details: Json
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: Database["public"]["Enums"]["withdrawal_method"]
+          payout_details?: Json
+          status?: Database["public"]["Enums"]["wallet_tx_status"]
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "withdrawals_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_activities: {
         Row: {
           category: string
@@ -453,11 +572,22 @@ export type Database = {
         Args: { full_name: string; invite_company_id: string }
         Returns: undefined
       }
+      process_referral_bonus: {
+        Args: { p_new_user_id: string; p_subscription_amount: number }
+        Returns: undefined
+      }
+      request_withdrawal: {
+        Args: { p_amount: number; p_details: Json; p_method: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "hr" | "staff" | "super_admin"
       checkin_status: "on_time" | "late" | "absent" | "early"
       checkin_type: "in" | "out"
+      wallet_tx_status: "pending" | "completed" | "failed"
+      wallet_tx_type: "referral_bonus" | "withdrawal" | "subscription_credit"
+      withdrawal_method: "bank_account" | "crypto"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -588,6 +718,10 @@ export const Constants = {
       app_role: ["admin", "hr", "staff", "super_admin"],
       checkin_status: ["on_time", "late", "absent", "early"],
       checkin_type: ["in", "out"],
+      wallet_tx_status: ["pending", "completed", "failed"],
+      wallet_tx_type: ["referral_bonus", "withdrawal", "subscription_credit"],
+      withdrawal_method: ["bank_account", "crypto"],
     },
   },
 } as const
+

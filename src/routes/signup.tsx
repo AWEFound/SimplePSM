@@ -1,17 +1,31 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Activity } from "lucide-react";
+import { Activity, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/signup")({ component: SignupPage });
+type SignupSearch = {
+  ref?: string;
+};
+
+export const Route = createFileRoute("/signup")({ 
+  component: SignupPage,
+  validateSearch: (search: Record<string, unknown>): SignupSearch => {
+    return {
+      ref: search.ref as string | undefined,
+    }
+  }
+});
 
 function SignupPage() {
+  const { ref } = Route.useSearch();
   const nav = useNavigate();
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [referralCode, setReferralCode] = useState(ref || "");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -21,7 +35,10 @@ function SignupPage() {
       email, password,
       options: {
         emailRedirectTo: `${window.location.origin}/dashboard`,
-        data: { full_name: fullName },
+        data: { 
+          full_name: fullName,
+          referred_by_code: referralCode.trim() || null
+        },
       },
     });
     if (error) { setBusy(false); return toast.error(error.message); }
@@ -99,12 +116,32 @@ function SignupPage() {
             <input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Leave blank if you are joining an existing company" className="mt-1 w-full rounded-xl border border-border/60 bg-background px-4 py-2.5 text-xs outline-none focus:border-primary/50 transition-colors" />
           </div>
           <div>
+            <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">Referral Code <span className="text-[10px] text-muted-foreground/60">(Optional)</span></label>
+            <input value={referralCode} onChange={(e) => setReferralCode(e.target.value)} placeholder="If someone invited you, enter their code here" className="mt-1 w-full rounded-xl border border-border/60 bg-background px-4 py-2.5 text-xs outline-none focus:border-primary/50 transition-colors" />
+          </div>
+          <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">Work email</label>
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-border/60 bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors" />
           </div>
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">Password</label>
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-border/60 bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors" />
+            <div className="relative mt-1">
+              <input 
+                type={showPassword ? "text" : "password"} 
+                required 
+                minLength={6} 
+                value={password} 
+                onChange={(e) => setPassword(e.target.value)} 
+                className="w-full rounded-xl border border-border/60 bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors pr-10" 
+              />
+              <button 
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <button disabled={busy} className="w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50">{busy ? "Registering…" : "Create account"}</button>
         </form>

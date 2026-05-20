@@ -16,8 +16,6 @@ type Staff = { id: string; full_name: string };
 function CheckInPage() {
   const { profile } = useAuth();
   const sendAlert = useServerFn(sendCheckInAlert);
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [staffId, setStaffId] = useState("");
   const [type, setType] = useState<"in" | "out">("in");
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
   const [address, setAddress] = useState<string | null>(null);
@@ -27,9 +25,7 @@ function CheckInPage() {
   const [isCapturing, setIsCapturing] = useState(false);
 
   useEffect(() => {
-    if (profile?.company_id) {
-      supabase.from("staff").select("id, full_name").order("full_name").then(({ data }) => setStaff((data as Staff[]) ?? []));
-    }
+    if (!profile?.company_id) return;
     navigator.geolocation?.getCurrentPosition(
       async (p) => {
         const coords = { lat: p.coords.latitude, lng: p.coords.longitude };
@@ -54,7 +50,7 @@ function CheckInPage() {
   }, [profile?.company_id]);
 
   const submit = async () => {
-    if (!staffId || !profile?.company_id) return toast.error("Pick a staff member");
+    if (!profile?.id || !profile?.company_id) return toast.error("User profile incomplete");
     if (!snapshot) return toast.error("Live selfie is required for verification.");
     
     setBusy(true);
@@ -101,7 +97,7 @@ function CheckInPage() {
       
       const { data: row, error } = await supabase.from("check_ins").insert({
         company_id: profile.company_id,
-        staff_id: staffId,
+        staff_id: profile.id,
         type, 
         status,
         gps_lat: gps?.lat, 
@@ -180,12 +176,9 @@ function CheckInPage() {
         {/* Form Section */}
         <div className="space-y-6 rounded-[24px] border border-border/60 bg-card p-6 shadow-xl shadow-black/5 flex flex-col justify-between">
           <div className="space-y-6">
-            <div>
-              <label className="text-sm font-semibold text-foreground/80 mb-2 block">Staff Member</label>
-              <select required value={staffId} onChange={(e) => setStaffId(e.target.value)} className="w-full rounded-full border border-border/60 bg-background px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all">
-                <option value="">Select identity...</option>
-                {staff.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
-              </select>
+            <div className="rounded-2xl border border-border/60 bg-muted/20 p-4 flex items-center justify-between">
+              <span className="text-sm font-semibold text-foreground/80">Checking in as:</span>
+              <span className="font-bold text-primary">{profile?.full_name || profile?.email || "Unknown User"}</span>
             </div>
             
             <div>

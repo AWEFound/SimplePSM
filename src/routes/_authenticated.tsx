@@ -4,8 +4,9 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  LayoutDashboard, Users, Camera, Activity, FileBarChart, Sparkles, Send, LogOut, ShieldCheck, Plus, Sparkle, User, Menu, X, Settings, ClipboardList, BarChart3
+  LayoutDashboard, Users, Camera, Activity, FileBarChart, Sparkles, Send, LogOut, ShieldCheck, Plus, Sparkle, User, Menu, X, Settings, ClipboardList, BarChart3, Wallet
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const Route = createFileRoute("/_authenticated")({ component: AuthLayout });
 
@@ -20,6 +21,8 @@ const nav = [
   { to: "/reports", label: "Reports", icon: FileBarChart },
   { to: "/insights", label: "AI insights", icon: Sparkles },
   { to: "/settings/telegram", label: "Settings", icon: Settings },
+  { to: "/pricing", label: "Plans & Pricing", icon: Sparkle },
+  { to: "/wallet", label: "Wallet & Referrals", icon: Wallet },
   { to: "/profile", label: "My Profile", icon: User },
 ] as const;
 
@@ -304,7 +307,7 @@ function AuthLayout() {
         return n.to === "/dashboard" || n.to === "/profile";
       }
       if (primaryRole === "staff") {
-        return n.to === "/dashboard" || n.to === "/check-in" || n.to === "/activities" || n.to === "/profile";
+        return n.to === "/dashboard" || n.to === "/check-in" || n.to === "/activities" || n.to === "/profile" || n.to === "/wallet";
       }
       if (primaryRole === "hr") {
         return n.to !== "/settings/telegram";
@@ -316,11 +319,14 @@ function AuthLayout() {
   const SidebarContent = ({ onNavClick }: { onNavClick?: () => void }) => (
     <>
       {/* Logo */}
-      <div className="flex items-center gap-3 px-6 py-6">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/20">
-          <Activity className="h-5 w-5" />
+      <div className="flex items-center justify-between px-6 py-6">
+        <div className="flex items-center gap-3">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/20">
+            <Activity className="h-5 w-5" />
+          </div>
+          <span className="text-lg font-bold tracking-tight">SimplePSM</span>
         </div>
-        <span className="text-lg font-bold tracking-tight">SimplePSM</span>
+        <ThemeToggle />
       </div>
 
       {/* Navigation */}

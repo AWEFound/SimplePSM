@@ -36,6 +36,9 @@ type Organization = {
   id: string;
   name: string;
   created_at: string;
+  plan?: string;
+  billing_cycle?: string;
+  subscription_status?: string;
   staff_count?: number;
 };
 
@@ -69,6 +72,55 @@ function Dashboard() {
     totalStaff: 0,
     totalCheckinsToday: 0
   });
+
+  // State for Super Admin Plan Manager Modal
+  const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [modalForm, setModalForm] = useState({
+    plan: "free",
+    billing_cycle: "monthly",
+    subscription_status: "active",
+  });
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  const handleSavePlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrg) return;
+    try {
+      setSavingPlan(true);
+      const { error } = await supabase
+        .from("companies")
+        .update({
+          plan: modalForm.plan,
+          billing_cycle: modalForm.billing_cycle,
+          subscription_status: modalForm.subscription_status,
+        })
+        .eq("id", selectedOrg.id);
+
+      if (error) throw error;
+      
+      toast.success(`Successfully updated subscription for ${selectedOrg.name}!`);
+      
+      // Update local state dynamically
+      setOrganizations((prev) =>
+        prev.map((o) =>
+          o.id === selectedOrg.id
+            ? {
+                ...o,
+                plan: modalForm.plan,
+                billing_cycle: modalForm.billing_cycle,
+                subscription_status: modalForm.subscription_status,
+              }
+            : o
+        )
+      );
+      setShowPlanModal(false);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSavingPlan(false);
+    }
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -585,6 +637,16 @@ function Dashboard() {
   // 1. SUPER ADMIN DASHBOARD
   // ==========================================
   if (primaryRole === "super_admin") {
+    const handleOpenPlanModal = (org: Organization) => {
+      setSelectedOrg(org);
+      setModalForm({
+        plan: org.plan || "free",
+        billing_cycle: org.billing_cycle || "monthly",
+        subscription_status: org.subscription_status || "active",
+      });
+      setShowPlanModal(true);
+    };
+
     return (
       <>
         <PageHeader title="App Administration" subtitle="Global system statistics & organizations control center" />
@@ -608,30 +670,159 @@ function Dashboard() {
                   <thead>
                     <tr className="border-b border-border/50 text-muted-foreground font-semibold">
                       <th className="py-3 px-4">Organization Name</th>
-                      <th className="py-3 px-4">Workspace ID</th>
-                      <th className="py-3 px-4">Provisioned Date</th>
+                      <th className="py-3 px-4">Plan</th>
+                      <th className="py-3 px-4">Cycle</th>
+                      <th className="py-3 px-4">Billing Status</th>
+                      <th className="py-3 px-4">Provisioned</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">
-                    {organizations.map((org) => (
-                      <tr key={org.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-4 px-4 font-semibold text-foreground">{org.name}</td>
-                        <td className="py-4 px-4 font-mono text-xs text-muted-foreground">{org.id}</td>
-                        <td className="py-4 px-4 text-muted-foreground">{new Date(org.created_at).toLocaleDateString()}</td>
-                        <td className="py-4 px-4 text-right">
-                          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                            System Active
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {organizations.map((org) => {
+                      const plan = org.plan || "free";
+                      const cycle = org.billing_cycle || "monthly";
+                      const status = org.subscription_status || "active";
+                      
+                      return (
+                        <tr key={org.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="py-4 px-4 font-semibold text-foreground">
+                            <div>{org.name}</div>
+                            <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{org.id}</div>
+                          </td>
+                          <td className="py-4 px-4">
+                            {plan === "free" && (
+                              <span className="inline-flex rounded-full bg-slate-500/10 border border-slate-500/20 px-2.5 py-0.5 text-xs font-bold text-slate-500 capitalize">
+                                Free Starter
+                              </span>
+                            )}
+                            {plan === "premium" && (
+                              <span className="inline-flex rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-xs font-bold text-indigo-500 capitalize">
+                                Corporate Premium
+                              </span>
+                            )}
+                            {plan === "advance" && (
+                              <span className="inline-flex rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-500 capitalize">
+                                Advanced Plan
+                              </span>
+                            )}
+                            {plan === "enterprise" && (
+                              <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-500 capitalize">
+                                Enterprise
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-4 px-4 capitalize text-muted-foreground font-medium">
+                            {plan === "free" ? "—" : cycle}
+                          </td>
+                          <td className="py-4 px-4">
+                            {status === "active" && (
+                              <span className="inline-flex rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-500 capitalize">
+                                Active
+                              </span>
+                            )}
+                            {status === "trial" && (
+                              <span className="inline-flex rounded-full bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-500 capitalize">
+                                Trial
+                              </span>
+                            )}
+                            {status === "suspended" && (
+                              <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-500 capitalize">
+                                Suspended
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-4 px-4 text-muted-foreground">
+                            {new Date(org.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="py-4 px-4 text-right">
+                            <button
+                              onClick={() => handleOpenPlanModal(org)}
+                              className="rounded-full bg-primary/10 border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-all"
+                            >
+                              Manage Plan
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
         </div>
+
+        {/* Super Admin Plan Manager Modal */}
+        {showPlanModal && selectedOrg && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-border/60 bg-card p-6 md:p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+              <h3 className="text-xl font-bold tracking-tight mb-1 flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" /> Manage SaaS Subscription
+              </h3>
+              <p className="text-xs text-muted-foreground mb-6">
+                Configure plan tier, billing cycle and system status for <span className="font-semibold text-foreground">{selectedOrg.name}</span>.
+              </p>
+
+              <form onSubmit={handleSavePlan} className="space-y-4">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground ml-1">Subscription Plan</label>
+                  <select
+                    value={modalForm.plan}
+                    onChange={(e) => setModalForm({ ...modalForm, plan: e.target.value })}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors cursor-pointer text-foreground"
+                  >
+                    <option value="free">Free Starter Plan (Max 10 Staff)</option>
+                    <option value="premium">Corporate Premium Plan (Max 50 Staff)</option>
+                    <option value="advance">Advanced Plan (Max 200 Staff)</option>
+                    <option value="enterprise">Enterprise Plan (Unlimited)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground ml-1">Billing Cycle</label>
+                  <select
+                    value={modalForm.billing_cycle}
+                    onChange={(e) => setModalForm({ ...modalForm, billing_cycle: e.target.value })}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors cursor-pointer text-foreground"
+                  >
+                    <option value="monthly">Billed Monthly</option>
+                    <option value="yearly">Billed Yearly</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground ml-1">Subscription Status</label>
+                  <select
+                    value={modalForm.subscription_status}
+                    onChange={(e) => setModalForm({ ...modalForm, subscription_status: e.target.value })}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary/50 transition-colors cursor-pointer text-foreground"
+                  >
+                    <option value="active">Active (Full Credentials)</option>
+                    <option value="trial">Trial Period</option>
+                    <option value="suspended">Suspended (Access Revoked)</option>
+                  </select>
+                </div>
+
+                <div className="pt-4 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowPlanModal(false)}
+                    className="flex-1 rounded-full border border-border py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted/50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPlan}
+                    className="flex-1 flex items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-xs font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50"
+                  >
+                    {savingPlan ? "Saving Plan…" : "Save Plan Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </>
     );
   }
@@ -652,17 +843,19 @@ function Dashboard() {
           
           {/* Warning banner for pending reviews */}
           {pendingReviewsCount > 0 && (
-            <div className="bg-destructive/10 border border-destructive/20 rounded-[20px] p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 text-destructive">
-                <ShieldAlert className="h-5 w-5 shrink-0" />
+          <div className="bg-destructive/10 border border-destructive/20 rounded-[20px] p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-destructive/15 p-2 rounded-xl">
+                  <ShieldAlert className="h-5 w-5 shrink-0 text-destructive" />
+                </div>
                 <div>
-                  <h4 className="font-bold text-sm">Suspicious Check-ins Flagged</h4>
-                  <p className="text-xs text-destructive-foreground">The AI identity matching system flagged {pendingReviewsCount} attempts for low face similarity match.</p>
+                  <h4 className="font-bold text-sm text-destructive">Suspicious Check-ins Flagged</h4>
+                  <p className="text-xs text-muted-foreground">The AI identity matching system flagged {pendingReviewsCount} attempts for low face similarity match.</p>
                 </div>
               </div>
               <Link 
                 to="/hr-reviews" 
-                className="flex items-center gap-1.5 rounded-full bg-destructive text-destructive-foreground px-4 py-2 text-xs font-bold shadow-md hover:bg-destructive/95 hover:scale-[1.02] transition-all"
+                className="flex items-center gap-1.5 rounded-full bg-destructive text-destructive-foreground px-4 py-2 text-xs font-bold shadow-md hover:bg-destructive/90 hover:scale-[1.02] transition-all"
               >
                 Launch Verification Review <ArrowRight className="h-3 w-3" />
               </Link>
