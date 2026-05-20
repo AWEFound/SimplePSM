@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { PageHeader, StatCard, StatusPill } from "@/components/ui-bits";
@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { 
   Building2, Users, Calendar, Activity, CheckCircle2, ClipboardList, Clock, 
   UserCheck, AlertCircle, Plus, Trash2, ArrowRight, ShieldAlert, Sparkles,
-  ListTodo, FileText, Check
+  ListTodo, FileText, Check, Mail, UserX, Shield
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ component: Dashboard });
@@ -67,6 +67,8 @@ function Dashboard() {
 
   // State for Super Admin
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [profiles, setProfiles] = useState<any[]>([]);
+  const [superAdminTab, setSuperAdminTab] = useState<"organizations" | "users">("organizations");
   const [globalStats, setGlobalStats] = useState({
     totalOrgs: 0,
     totalStaff: 0,
@@ -122,6 +124,54 @@ function Dashboard() {
     }
   };
 
+  const handleDeleteCompany = async (companyId: string, name: string) => {
+    const confirmation = window.confirm(
+      `CRITICAL ACTION:\nAre you sure you want to permanently delete the organization "${name}"?\n\nThis will permanently purge all settings, staff members, check-ins, task cards, and dashboard history associated with this organization! This action is absolute and cannot be undone.`
+    );
+    if (!confirmation) return;
+
+    try {
+      const { error } = await supabase.rpc("delete_company_by_super_admin", {
+        target_company_id: companyId,
+      });
+
+      if (error) throw error;
+
+      toast.success(`Successfully deleted organization "${name}"!`);
+      setOrganizations((prev) => prev.filter((o) => o.id !== companyId));
+      setGlobalStats((prev) => ({
+        ...prev,
+        totalOrgs: Math.max(prev.totalOrgs - 1, 0),
+      }));
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to delete organization");
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, email: string) => {
+    const confirmation = window.confirm(
+      `CRITICAL ACTION:\nAre you sure you want to permanently delete the user account "${email}"?\n\nThis will completely purge their credentials, user profile details, user roles, and wallet information! This action is absolute and cannot be undone.`
+    );
+    if (!confirmation) return;
+
+    try {
+      const { error } = await supabase.rpc("delete_user_by_super_admin", {
+        target_user_id: userId,
+      });
+
+      if (error) throw error;
+
+      toast.success(`Successfully deleted user "${email}"!`);
+      setProfiles((prev) => prev.filter((p) => p.id !== userId));
+      setGlobalStats((prev) => ({
+        ...prev,
+        totalStaff: Math.max(prev.totalStaff - 1, 0),
+      }));
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to delete user account");
+    }
+  };
+
   useEffect(() => {
     if (authLoading) return;
     if (!profile) {
@@ -134,13 +184,17 @@ function Dashboard() {
       // Super Admin: Fetch global system details
       (async () => {
         try {
-          const { data: orgs } = await supabase.from("companies").select("*").order("created_at", { ascending: false });
-          const { count: staffCount } = await supabase.from("staff").select("id", { count: "exact", head: true });
+          const [{ data: orgs }, { count: staffCount }, { data: profs }] = await Promise.all([
+            supabase.from("companies").select("*").order("created_at", { ascending: false }),
+            supabase.from("staff").select("id", { count: "exact", head: true }),
+            supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+          ]);
           
           const start = new Date(); start.setHours(0, 0, 0, 0);
           const { count: ciToday } = await supabase.from("check_ins").select("id", { count: "exact", head: true }).gte("occurred_at", start.toISOString());
 
           setOrganizations((orgs ?? []) as Organization[]);
+          setProfiles(profs ?? []);
           setGlobalStats({
             totalOrgs: orgs?.length ?? 0,
             totalStaff: staffCount ?? 0,
@@ -647,109 +701,247 @@ function Dashboard() {
       setShowPlanModal(true);
     };
 
+    // Build a lookup map: company_id -> company name for the users tab
+    const companyMap: Record<string, string> = {};
+    organizations.forEach((o) => { companyMap[o.id] = o.name; });
+
+    const tabButtonClass = (active: boolean) =>
+      `relative px-5 py-2.5 text-sm font-bold rounded-full transition-all duration-200 ${
+        active
+          ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+      }`;
+
     return (
       <>
         <PageHeader title="App Administration" subtitle="Global system statistics & organizations control center" />
         <div className="p-8 space-y-8 max-w-7xl mx-auto">
           
+          {/* ── Stat Cards ── */}
           <div className="grid gap-4 md:grid-cols-3">
             <StatCard label="Total Organizations" value={globalStats.totalOrgs} icon={Building2} />
-            <StatCard label="Registered Staff Globally" value={globalStats.totalStaff} tone="info" icon={Users} />
+            <StatCard label="Registered Users" value={profiles.length} tone="info" icon={Users} />
             <StatCard label="Global Check-ins Today" value={globalStats.totalCheckinsToday} tone="success" icon={Activity} />
           </div>
 
-          <div className="rounded-[24px] border border-border/50 bg-card p-6 shadow-xl shadow-black/5">
-            <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" /> Active Organizations
-            </h2>
-            {organizations.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-8 text-center">No organizations setup yet.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border/50 text-muted-foreground font-semibold">
-                      <th className="py-3 px-4">Organization Name</th>
-                      <th className="py-3 px-4">Plan</th>
-                      <th className="py-3 px-4">Cycle</th>
-                      <th className="py-3 px-4">Billing Status</th>
-                      <th className="py-3 px-4">Provisioned</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/30">
-                    {organizations.map((org) => {
-                      const plan = org.plan || "free";
-                      const cycle = org.billing_cycle || "monthly";
-                      const status = org.subscription_status || "active";
-                      
-                      return (
-                        <tr key={org.id} className="hover:bg-muted/30 transition-colors">
-                          <td className="py-4 px-4 font-semibold text-foreground">
-                            <div>{org.name}</div>
-                            <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{org.id}</div>
-                          </td>
-                          <td className="py-4 px-4">
-                            {plan === "free" && (
-                              <span className="inline-flex rounded-full bg-slate-500/10 border border-slate-500/20 px-2.5 py-0.5 text-xs font-bold text-slate-500 capitalize">
-                                Free Starter
-                              </span>
-                            )}
-                            {plan === "premium" && (
-                              <span className="inline-flex rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-xs font-bold text-indigo-500 capitalize">
-                                Corporate Premium
-                              </span>
-                            )}
-                            {plan === "advance" && (
-                              <span className="inline-flex rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-500 capitalize">
-                                Advanced Plan
-                              </span>
-                            )}
-                            {plan === "enterprise" && (
-                              <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-500 capitalize">
-                                Enterprise
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-4 px-4 capitalize text-muted-foreground font-medium">
-                            {plan === "free" ? "—" : cycle}
-                          </td>
-                          <td className="py-4 px-4">
-                            {status === "active" && (
-                              <span className="inline-flex rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-500 capitalize">
-                                Active
-                              </span>
-                            )}
-                            {status === "trial" && (
-                              <span className="inline-flex rounded-full bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-500 capitalize">
-                                Trial
-                              </span>
-                            )}
-                            {status === "suspended" && (
-                              <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-500 capitalize">
-                                Suspended
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-4 px-4 text-muted-foreground">
-                            {new Date(org.created_at).toLocaleDateString()}
-                          </td>
-                          <td className="py-4 px-4 text-right">
-                            <button
-                              onClick={() => handleOpenPlanModal(org)}
-                              className="rounded-full bg-primary/10 border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-all"
-                            >
-                              Manage Plan
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          {/* ── Tab Bar ── */}
+          <div className="flex items-center gap-2 p-1.5 rounded-full bg-muted/30 border border-border/40 w-fit">
+            <button
+              onClick={() => setSuperAdminTab("organizations")}
+              className={tabButtonClass(superAdminTab === "organizations")}
+            >
+              <span className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> Organizations</span>
+            </button>
+            <button
+              onClick={() => setSuperAdminTab("users")}
+              className={tabButtonClass(superAdminTab === "users")}
+            >
+              <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" /> Registered Users</span>
+            </button>
           </div>
+
+          {/* ══════════════════════════════════════ */}
+          {/*  ORGANIZATIONS TAB                     */}
+          {/* ══════════════════════════════════════ */}
+          {superAdminTab === "organizations" && (
+            <div className="rounded-[24px] border border-border/50 bg-card p-6 shadow-xl shadow-black/5">
+              <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" /> Active Organizations
+              </h2>
+              {organizations.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-8 text-center">No organizations registered yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border/50 text-muted-foreground font-semibold">
+                        <th className="py-3 px-4">Organization Name</th>
+                        <th className="py-3 px-4">Plan</th>
+                        <th className="py-3 px-4">Cycle</th>
+                        <th className="py-3 px-4">Billing Status</th>
+                        <th className="py-3 px-4">Provisioned</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/30">
+                      {organizations.map((org) => {
+                        const plan = org.plan || "free";
+                        const cycle = org.billing_cycle || "monthly";
+                        const status = org.subscription_status || "active";
+                        
+                        return (
+                          <tr key={org.id} className="hover:bg-muted/30 transition-colors">
+                            <td className="py-4 px-4 font-semibold text-foreground">
+                              <div>{org.name}</div>
+                              <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{org.id}</div>
+                            </td>
+                            <td className="py-4 px-4">
+                              {plan === "free" && (
+                                <span className="inline-flex rounded-full bg-slate-500/10 border border-slate-500/20 px-2.5 py-0.5 text-xs font-bold text-slate-500 capitalize">
+                                  Free Starter
+                                </span>
+                              )}
+                              {plan === "premium" && (
+                                <span className="inline-flex rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-xs font-bold text-indigo-500 capitalize">
+                                  Corporate Premium
+                                </span>
+                              )}
+                              {plan === "advance" && (
+                                <span className="inline-flex rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-500 capitalize">
+                                  Advanced Plan
+                                </span>
+                              )}
+                              {plan === "enterprise" && (
+                                <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 text-xs font-bold text-rose-500 capitalize">
+                                  Enterprise
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-4 px-4 capitalize text-muted-foreground font-medium">
+                              {plan === "free" ? "—" : cycle}
+                            </td>
+                            <td className="py-4 px-4">
+                              {status === "active" && (
+                                <span className="inline-flex rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-500 capitalize">
+                                  Active
+                                </span>
+                              )}
+                              {status === "trial" && (
+                                <span className="inline-flex rounded-full bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 text-[10px] font-bold text-sky-500 capitalize">
+                                  Trial
+                                </span>
+                              )}
+                              {status === "suspended" && (
+                                <span className="inline-flex rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-500 capitalize">
+                                  Suspended
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-4 px-4 text-muted-foreground">
+                              {new Date(org.created_at).toLocaleDateString()}
+                            </td>
+                            <td className="py-4 px-4 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  onClick={() => handleOpenPlanModal(org)}
+                                  className="rounded-full bg-primary/10 border border-primary/20 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-all"
+                                >
+                                  Manage Plan
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteCompany(org.id, org.name)}
+                                  className="rounded-full bg-destructive/10 border border-destructive/20 p-1.5 text-destructive hover:bg-destructive/25 transition-all group"
+                                  title="Delete Organization"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════ */}
+          {/*  REGISTERED USERS TAB                  */}
+          {/* ══════════════════════════════════════ */}
+          {superAdminTab === "users" && (
+            <div className="rounded-[24px] border border-border/50 bg-card p-6 shadow-xl shadow-black/5">
+              <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center gap-2">
+                <Shield className="h-5 w-5 text-primary" /> Registered User Accounts
+              </h2>
+              {profiles.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-8 text-center">No user accounts registered yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border/50 text-muted-foreground font-semibold">
+                        <th className="py-3 px-4">User</th>
+                        <th className="py-3 px-4">Email</th>
+                        <th className="py-3 px-4">Bound Organization</th>
+                        <th className="py-3 px-4">Joined</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/30">
+                      {profiles.map((u: any) => {
+                        const isSelf = u.id === profile?.id;
+                        const orgName = u.company_id ? (companyMap[u.company_id] || "Unknown Org") : "—";
+                        const initials = (u.full_name || u.email || "?").slice(0, 2).toUpperCase();
+
+                        return (
+                          <tr key={u.id} className={`transition-colors ${isSelf ? "bg-primary/[0.03]" : "hover:bg-muted/30"}`}>
+                            <td className="py-4 px-4">
+                              <div className="flex items-center gap-3">
+                                {u.avatar_url ? (
+                                  <img
+                                    src={u.avatar_url}
+                                    alt={u.full_name || "avatar"}
+                                    className="h-9 w-9 rounded-full object-cover border-2 border-border/40"
+                                  />
+                                ) : (
+                                  <div className="h-9 w-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-xs font-bold text-primary">
+                                    {initials}
+                                  </div>
+                                )}
+                                <div>
+                                  <div className="font-semibold text-foreground">
+                                    {u.full_name || "Unnamed User"}
+                                    {isSelf && (
+                                      <span className="ml-2 inline-flex rounded-full bg-primary/10 border border-primary/20 px-2 py-0.5 text-[9px] font-bold text-primary uppercase tracking-wider">You</span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] font-mono text-muted-foreground mt-0.5">{u.id}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-4 px-4">
+                              <div className="flex items-center gap-1.5 text-muted-foreground">
+                                <Mail className="h-3 w-3" />
+                                <span className="text-foreground">{u.email || "—"}</span>
+                              </div>
+                            </td>
+                            <td className="py-4 px-4">
+                              {u.company_id ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-xs font-bold text-indigo-400">
+                                  <Building2 className="h-3 w-3" /> {orgName}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground text-xs">No organization</span>
+                              )}
+                            </td>
+                            <td className="py-4 px-4 text-muted-foreground">
+                              {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
+                            </td>
+                            <td className="py-4 px-4 text-right">
+                              {isSelf ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-muted/50 border border-border/40 px-3 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                                  <Shield className="h-3 w-3" /> Protected
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handleDeleteUser(u.id, u.email || u.full_name || u.id)}
+                                  className="rounded-full bg-destructive/10 border border-destructive/20 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/25 transition-all inline-flex items-center gap-1.5 group"
+                                >
+                                  <UserX className="h-3.5 w-3.5 group-hover:scale-110 transition-transform" /> Delete Account
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Super Admin Plan Manager Modal */}
